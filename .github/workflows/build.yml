@@ -15,9 +15,6 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -36,7 +33,7 @@ jobs:
           <head>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <script>window.location.replace( "https://remix-aura-weather-2731.ai.studio");</script>
+            <script>window.location.replace("https://remix-aura-weather-2731.ai.studio");</script>
           </head>
           <body></body>
           </html>
