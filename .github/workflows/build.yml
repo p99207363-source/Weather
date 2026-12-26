@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       app_url:
-        description: 'رابط النشر (https://remix-aura-weather-2731.ai.studio)'
+        description: 'رابط النشر(https://remix-aura-weather-2731.ai.studio)'
         required: false
         type: string
         default: ''
@@ -63,9 +63,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-
-      - name: إعداد Android SDK
-        uses: android-actions/setup-android@v3
 
       - name: إعداد Gradle
         uses: gradle/actions/setup-gradle@v4
