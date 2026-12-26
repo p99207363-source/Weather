@@ -27,19 +27,20 @@ jobs:
           npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor-community/admob
           npx cap init "Weather" "com.weather.maryam.app" --web-dir=www
           mkdir www
-          cat << 'EOF' > www/index.html
-          <!DOCTYPE html>
-          <html>
-          <head>
-            <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <script>window.location.replace("https://remix-aura-weather-2731.ai.studio");</script>
-          </head>
-          <body></body>
-          </html>
+          echo "<h1>Loading...</h1>" > www/index.html
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "com.weather.maryam.app",
+            "appName": "Weather",
+            "webDir": "www",
+            "server": {
+              "url": "https://remix-aura-weather-2731.ai.studio",
+              "cleartext": true
+            }
+          }
           EOF
           npx cap add android
-          sed -i 's/<\/application>/<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ضع_معرف_تطبيق_ادموب_هنا"\/><\/application>/' android/app/src/main/AndroidManifest.xml
+          sed -i 's/<\/application>/<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"\/><\/application>/' android/app/src/main/AndroidManifest.xml
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
