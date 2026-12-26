@@ -1,50 +1,84 @@
-name: Build Weather APK
+name: بناء تطبيق الأندرويد APK مع AdMob
 
 on:
-  workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: 'رابط النشر (https://remix-aura-weather-2731.ai.studio)'
+        required: false
+        type: string
+        default: ''
 
 jobs:
-  build:
+  build-apk:
     runs-on: ubuntu-latest
-    steps:
-      - name: Setup Java 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '21'
 
-      - name: Setup Node.js
+    steps:
+      - name: تحميل المشروع
+        uses: actions/checkout@v4
+
+      - name: إعداد Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: 20
 
-      - name: Create Capacitor Weather App
+      - name: تثبيت الحزم وبناء واجهة التطبيق
         run: |
-          mkdir weather-app && cd weather-app
-          npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "Weather" "com.weather.app" --web-dir=www
-          mkdir www
-          cat << 'EOF' > www/index.html
-          <!DOCTYPE html>
-          <html>
-          <head>
-            <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <script>window.location.replace("https://remix-aura-weather-2731.ai.studio");</script>
-          </head>
-          <body></body>
-          </html>
-          EOF
-          npx cap add android
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          npm install
+          npm run build
 
-      - name: Upload APK
+      - name: دمج ملفات التطبيق أو استخدام رابط النشر
+        env:
+          APP_URL_INPUT: ${{ github.event.inputs.app_url }}
+        run: |
+          mkdir -p android/app/src/main/assets/www
+          cp -r dist/* android/app/src/main/assets/www/
+          if [ -n "$APP_URL_INPUT" ]; then
+            node -e '
+              const fs = require("fs");
+              const url = (process.env.APP_URL_INPUT || "").trim();
+              if (!url.startsWith("https://")) {
+                console.error("app_url must start with https://");
+                process.exit(1);
+              }
+              const escaped = url
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+              const p = "android/app/src/main/res/values/strings.xml";
+              const xml = fs.readFileSync(p, "utf8");
+              const updated = xml.replace(
+                /<string name="web_app_url">[\s\S]*?<\/string>/,
+                `<string name="web_app_url">${escaped}</string>`
+              );
+              fs.writeFileSync(p, updated, "utf8");
+            '
+          fi
+
+      - name: إعداد Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: إعداد Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: إعداد Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
+      - name: بناء ملف APK
+        working-directory: android
+        run: gradle assembleDebug --no-daemon
+
+      - name: رفع ملف APK للتحميل
         uses: actions/upload-artifact@v4
         with:
-          name: weather-app-apk
-          path: weather-app/android/app/build/outputs/apk/debug/app-debug.apk
+          name: WeatherApp-AdMob-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
